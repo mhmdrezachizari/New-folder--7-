@@ -2,15 +2,13 @@ package database
 
 import (
 	"gin-example/products"
-	"gorm.io/driver/sqlite"
+	"gorm.io/driver/postgres"
 	"gorm.io/gorm"
-	_ "modernc.org/sqlite"
 )
 
-// Open connects to SQLite and creates the products table.
-func Open(path string) (*gorm.DB, error) {
-	// Use the existing SQLite driver, which works without CGO.
-	db, err := gorm.Open(sqlite.Dialector{DriverName: "sqlite", DSN: path}, &gorm.Config{})
+// Open connects to PostgreSQL and creates the products table.
+func Open(dsn string) (*gorm.DB, error) {
+	db, err := gorm.Open(postgres.Open(dsn), &gorm.Config{})
 	if err != nil {
 		return nil, err
 	}
@@ -18,7 +16,6 @@ func Open(path string) (*gorm.DB, error) {
 	if err != nil {
 		return nil, err
 	}
-	sqlDB.SetMaxOpenConns(1)
 	err = db.AutoMigrate(&products.Product{})
 	if err != nil {
 		sqlDB.Close()

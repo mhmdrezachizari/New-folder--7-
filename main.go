@@ -5,10 +5,15 @@ import (
 	"gin-example/products"
 	"github.com/gin-gonic/gin"
 	"log"
+	"os"
 )
 
 func main() {
-	db, err := database.Open("store.db")
+	dsn := os.Getenv("DATABASE_URL")
+	if dsn == "" {
+		log.Fatal("DATABASE_URL is required")
+	}
+	db, err := database.Open(dsn)
 	if err != nil {
 		log.Fatal(err)
 	}

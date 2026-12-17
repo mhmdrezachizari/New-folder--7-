@@ -2,7 +2,6 @@ package products_test
 
 import (
 	"encoding/json"
-	"gin-example/database"
 	"gin-example/products"
 	"net/http/httptest"
 	"path/filepath"
@@ -10,14 +9,26 @@ import (
 	"testing"
 
 	"github.com/gin-gonic/gin"
+	"gorm.io/driver/sqlite"
+	"gorm.io/gorm"
+	_ "modernc.org/sqlite"
 )
 
-func TestUpdateAndDelete(t *testing.T) {
-	gin.SetMode(gin.TestMode)
-	db, err := database.Open(filepath.Join(t.TempDir(), "test.db"))
+func openTestDB(t *testing.T, path string) *gorm.DB {
+	t.Helper()
+	db, err := gorm.Open(sqlite.Dialector{DriverName: "sqlite", DSN: path}, &gorm.Config{})
 	if err != nil {
 		t.Fatal(err)
 	}
+	if err := db.AutoMigrate(&products.Product{}); err != nil {
+		t.Fatal(err)
+	}
+	return db
+}
+
+func TestUpdateAndDelete(t *testing.T) {
+	gin.SetMode(gin.TestMode)
+	db := openTestDB(t, filepath.Join(t.TempDir(), "test.db"))
 	sqlDB, err := db.DB()
 	if err != nil {
 		t.Fatal(err)
@@ -66,10 +77,7 @@ func TestUpdateAndDelete(t *testing.T) {
 func TestAddAndList(t *testing.T) {
 	gin.SetMode(gin.TestMode)
 	path := filepath.Join(t.TempDir(), "test.db")
-	db, err := database.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	db := openTestDB(t, path)
 	sqlDB, err := db.DB()
 	if err != nil {
 		t.Fatal(err)
@@ -94,14 +102,12 @@ func TestAddAndList(t *testing.T) {
 	if err := sqlDB.Close(); err != nil {
 		t.Fatal(err)
 	}
-	db, err = database.Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
+	db = openTestDB(t, path)
 	sqlDB, err = db.DB()
 	if err != nil {
 		t.Fatal(err)
 	}
+	defer sqlDB.Close()
 	router = gin.New()
 	products.Register(router, db)
 	response := request("GET", "", 200)
